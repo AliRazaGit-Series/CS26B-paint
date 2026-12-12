@@ -1,3 +1,6 @@
+// ----------Name: Ali Raza------------
+// --------Roll# : BSCS26110-----------
+
 #include "picture.h"
 #include "helper.h"
 #include <iostream>

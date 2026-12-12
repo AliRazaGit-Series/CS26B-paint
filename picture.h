@@ -1,3 +1,5 @@
+// ----------Name: Ali Raza------------
+// --------Roll# : BSCS26110-----------
 #ifndef PICTURE_H
 #define PICTURE_H
 

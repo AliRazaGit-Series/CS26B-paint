@@ -1,8 +1,8 @@
 # CS26B Paint Project
 
-**Name:**
+**Name: Ali Raza** 
 
-**Roll Number:**
+**Roll Number: bscs26110**
 
 **Deadline:** 16 December 2026
 
