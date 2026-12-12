@@ -9,20 +9,11 @@ using namespace std;
 Picture img; // You can load any bmp image into this Picture struct and display() will show it in a window.
 
 int main() {
+    if (!load_bmp(img, "test.bmp")) {
     img.W = 400;
     img.H = 300;
-
-    int y = 0;
-    while (y < img.H) {
-        int x = 0;
-        while (x < img.W) {
-            img.pic[y][x][0] = 30;
-            img.pic[y][x][1] = 120;
-            img.pic[y][x][2] = 220;
-            x++;
-        }
-        y++;
-    }
+    cout << "No test.bmp found , using blank canvas! \n";
+}
 
     cout << "Hold left mouse: paint | Click: print position | Q: quit\n";
 

@@ -33,4 +33,6 @@ grey
 red
 
 */
+bool load_bmp(Picture& img, const char* filename);
+
 #endif // PICTURE_H
