@@ -8,10 +8,15 @@
 using namespace std;
 
 Picture img;      // the picture we are editing
-Picture backup;   // copy before the last change (for undo)
+Picture backup;     // state before the last change (for undo)
+Picture redo_pic;   // state we undid from (for redo)
+bool has_undo = false;
+bool has_redo = false;
 
 void save_undo() {
     backup = img;
+    has_undo = true;
+    has_redo = false;   // a new action makes the old redo invalid
 }
 
 int main() {
@@ -33,16 +38,26 @@ int main() {
     }
     backup = img;
 
-    cout << "Hold left mouse: paint | S: save | U: undo | Q: quit\n";
+    cout << "Hold left mouse: paint | S: save | U: undo | Y: redo | Q: quit\n";
 
     while (display(img, 60)) {
         // ---- KEY CONTROLS ----
         if (is_key_pressed('S')) {
             if (save_bmp(img, "output.bmp")) cout << "Saved output.bmp\n";
         }
-        if (is_key_pressed('U')) {
-            img = backup;
+                if (is_key_pressed('U') && has_undo) {
+            redo_pic = img;     // remember where we were
+            img = backup;       // go back
+            has_undo = false;
+            has_redo = true;
             cout << "Undo\n";
+        }
+        if (is_key_pressed('Y') && has_redo) {
+            backup = img;       // so undo works again after redo
+            img = redo_pic;     // go forward
+            has_redo = false;
+            has_undo = true;
+            cout << "Redo\n";
         }
         if (is_key_pressed('Q')) {
             close_display();
