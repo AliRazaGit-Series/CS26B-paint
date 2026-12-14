@@ -36,4 +36,6 @@ bool load_bmp(Picture& img, const char* filename);
 bool save_bmp(const Picture& img, const char* filename);
 void grey(Picture& img);
 void red(Picture& img);
+void tint(Picture& img, int tr, int tg, int tb, int percent);
+void mirror(Picture& img, bool horizontal);
 #endif // PICTURE_H

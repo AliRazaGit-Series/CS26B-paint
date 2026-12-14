@@ -79,6 +79,18 @@ int main() {
             save_undo();
             red(img);
         }
+                if (is_key_pressed('T')) {
+            save_undo();
+            tint(img, 255, 120, 0, 30);   // orange tint
+        }
+        if (is_key_pressed('H')) {
+            save_undo();
+            mirror(img, true);            // left-right
+        }
+        if (is_key_pressed('V')) {
+            save_undo();
+            mirror(img, false);           // top-bottom
+        }
     return 0;
 }
 
