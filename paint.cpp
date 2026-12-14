@@ -1,13 +1,11 @@
-// ----------Name: Ali Raza------------
-// --------Roll# : BSCS26110-----------
-
-// Roll number: BSCS26110
+// ----------Name : Ali Raza------------
+// ---------Roll# :BSCS26110----------
 #include "picture.h"
 #include "helper.h"
 #include <iostream>
 using namespace std;
 
-Picture img;      // the picture we are editing
+Picture img;        // the picture we are editing
 Picture backup;     // state before the last change (for undo)
 Picture redo_pic;   // state we undid from (for redo)
 bool has_undo = false;
@@ -16,7 +14,7 @@ bool has_redo = false;
 void save_undo() {
     backup = img;
     has_undo = true;
-    has_redo = false;   // a new action makes the old redo invalid
+    has_redo = false;
 }
 
 int main() {
@@ -38,26 +36,51 @@ int main() {
     }
     backup = img;
 
-    cout << "Hold left mouse: paint | S: save | U: undo | Y: redo | Q: quit\n";
+    cout << "Mouse: paint | S: save | U: undo | Y: redo | G: grey | R: red | T: tint | H/V: mirror | Q: quit\n";
 
     while (display(img, 60)) {
         // ---- KEY CONTROLS ----
         if (is_key_pressed('S')) {
             if (save_bmp(img, "output.bmp")) cout << "Saved output.bmp\n";
         }
-                if (is_key_pressed('U') && has_undo) {
-            redo_pic = img;     // remember where we were
-            img = backup;       // go back
+        if (is_key_pressed('U') && has_undo) {
+            redo_pic = img;
+            img = backup;
             has_undo = false;
             has_redo = true;
             cout << "Undo\n";
         }
         if (is_key_pressed('Y') && has_redo) {
-            backup = img;       // so undo works again after redo
-            img = redo_pic;     // go forward
+            backup = img;
+            img = redo_pic;
             has_redo = false;
             has_undo = true;
             cout << "Redo\n";
+        }
+        if (is_key_pressed('G')) {
+            save_undo();
+            grey(img);
+            cout << "Grey\n";
+        }
+        if (is_key_pressed('R')) {
+            save_undo();
+            red(img);
+            cout << "Red\n";
+        }
+        if (is_key_pressed('T')) {
+            save_undo();
+            tint(img, 255, 120, 0, 30);   // orange tint
+            cout << "Tint\n";
+        }
+        if (is_key_pressed('H')) {
+            save_undo();
+            mirror(img, true);            // left-right
+            cout << "Mirror horizontal\n";
+        }
+        if (is_key_pressed('V')) {
+            save_undo();
+            mirror(img, false);           // top-bottom
+            cout << "Mirror vertical\n";
         }
         if (is_key_pressed('Q')) {
             close_display();
@@ -65,7 +88,7 @@ int main() {
 
         // ---- MOUSE PAINTING ----
         if (is_mouse_left_pressed()) {
-            save_undo();   // one undo step per stroke
+            save_undo();
         }
         if (is_mouse_left_down()) {
             Position pos = get_mouse_pos();
@@ -85,27 +108,8 @@ int main() {
                 dy++;
             }
         }
-    }
-                if (is_key_pressed('G')) {
-            save_undo();
-            grey(img);
-        }
-        if (is_key_pressed('R')) {
-            save_undo();
-            red(img);
-        }
-                if (is_key_pressed('T')) {
-            save_undo();
-            tint(img, 255, 120, 0, 30);   // orange tint
-        }
-        if (is_key_pressed('H')) {
-            save_undo();
-            mirror(img, true);            // left-right
-        }
-        if (is_key_pressed('V')) {
-            save_undo();
-            mirror(img, false);           // top-bottom
-        }
+    }   // <- the display loop ends here, after all the controls
+
     return 0;
 }
 
