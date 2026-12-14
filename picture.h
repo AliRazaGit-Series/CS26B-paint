@@ -31,8 +31,9 @@ read_number
 tint
 grey
 red
-
 */
 bool load_bmp(Picture& img, const char* filename);
-
+bool save_bmp(const Picture& img, const char* filename);
+void grey(Picture& img);
+void red(Picture& img);
 #endif // PICTURE_H

@@ -4,3 +4,4 @@
 *.obj
 build/
 paint_app
+output.bmp

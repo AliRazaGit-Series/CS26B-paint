@@ -1,40 +1,59 @@
 // ----------Name: Ali Raza------------
 // --------Roll# : BSCS26110-----------
 
+// Roll number: BSCS26110
 #include "picture.h"
 #include "helper.h"
 #include <iostream>
 using namespace std;
 
-Picture img; // You can load any bmp image into this Picture struct and display() will show it in a window.
+Picture img;      // the picture we are editing
+Picture backup;   // copy before the last change (for undo)
+
+void save_undo() {
+    backup = img;
+}
 
 int main() {
     if (!load_bmp(img, "test.bmp")) {
-    img.W = 400;
-    img.H = 300;
-    cout << "No test.bmp found , using blank canvas! \n";
-}
+        img.W = 400;
+        img.H = 300;
+        int y = 0;
+        while (y < img.H) {
+            int x = 0;
+            while (x < img.W) {
+                img.pic[y][x][0] = 255;
+                img.pic[y][x][1] = 255;
+                img.pic[y][x][2] = 255;
+                x++;
+            }
+            y++;
+        }
+        cout << "No test.bmp found, using white canvas\n";
+    }
+    backup = img;
 
-    cout << "Hold left mouse: paint | Click: print position | Q: quit\n";
+    cout << "Hold left mouse: paint | S: save | U: undo | Q: quit\n";
 
     while (display(img, 60)) {
-        // is_key_pressed: true only ONCE per key press
+        // ---- KEY CONTROLS ----
+        if (is_key_pressed('S')) {
+            if (save_bmp(img, "output.bmp")) cout << "Saved output.bmp\n";
+        }
+        if (is_key_pressed('U')) {
+            img = backup;
+            cout << "Undo\n";
+        }
         if (is_key_pressed('Q')) {
-            close_display();   // display() returns false next time, so the loop ends
+            close_display();
         }
 
-        // is_mouse_left_pressed: true only in the one frame the button goes down
+        // ---- MOUSE PAINTING ----
         if (is_mouse_left_pressed()) {
-            Position pos = get_mouse_pos();
-            cout << "Clicked at " << pos.x << ", " << pos.y
-                << " after " << get_time() << " seconds\n";
+            save_undo();   // one undo step per stroke
         }
-
-        // is_mouse_left_down: true in EVERY frame while the button is held
         if (is_mouse_left_down()) {
             Position pos = get_mouse_pos();
-
-            // 5x5 patch (25 pixels around cursor), clamped to image bounds
             int dy = -2;
             while (dy <= 2) {
                 int dx = -2;
@@ -52,7 +71,14 @@ int main() {
             }
         }
     }
-
+                if (is_key_pressed('G')) {
+            save_undo();
+            grey(img);
+        }
+        if (is_key_pressed('R')) {
+            save_undo();
+            red(img);
+        }
     return 0;
 }
 
