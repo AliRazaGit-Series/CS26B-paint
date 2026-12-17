@@ -69,3 +69,69 @@ void line(Picture& img, int x1, int y1, int x2, int y2, int r, int g, int b, int
         }
     }
 }
+
+void rectangle(Picture& img, int x1, int y1, int x2, int y2, int r, int g, int b, bool filled, int thick) {
+    // make sure (x1,y1) is the top-left and (x2,y2) the bottom-right
+    if (x1 > x2) { int t = x1; x1 = x2; x2 = t; }
+    if (y1 > y2) { int t = y1; y1 = y2; y2 = t; }
+
+    if (filled) {
+        // keep the loops inside the picture
+        int yStart = y1;
+        if (yStart < 0) yStart = 0;
+        int yEnd = y2;
+        if (yEnd >= img.H) yEnd = img.H - 1;
+        int xStart = x1;
+        if (xStart < 0) xStart = 0;
+        int xEnd = x2;
+        if (xEnd >= img.W) xEnd = img.W - 1;
+
+        int y = yStart;
+        while (y <= yEnd) {
+            int x = xStart;
+            while (x <= xEnd) {
+                put_pixel(img, x, y, r, g, b);
+                x++;
+            }
+            y++;
+        }
+    } else {
+        line(img, x1, y1, x2, y1, r, g, b, thick);   // top
+        line(img, x2, y1, x2, y2, r, g, b, thick);   // right
+        line(img, x2, y2, x1, y2, r, g, b, thick);   // bottom
+        line(img, x1, y2, x1, y1, r, g, b, thick);   // left
+    }
+}
+
+// Colours every pixel whose distance from the centre matches the circle
+void circle(Picture& img, int cx, int cy, int radius, int r, int g, int b, bool filled, int thick) {
+    // only look at the square around the circle, clipped to the picture
+    int reach = radius + thick;
+    int top = cy - reach;
+    if (top < 0) top = 0;
+    int bottom = cy + reach;
+    if (bottom >= img.H) bottom = img.H - 1;
+    int left = cx - reach;
+    if (left < 0) left = 0;
+    int right = cx + reach;
+    if (right >= img.W) right = img.W - 1;
+
+    int y = top;
+    while (y <= bottom) {
+        int x = left;
+        while (x <= right) {
+            int dx = x - cx;
+            int dy = y - cy;
+            double d = sqrt((double)(dx * dx + dy * dy));   // Pythagoras
+            bool inside;
+            if (filled) {
+                inside = (d <= radius);
+            } else {
+                inside = (fabs(d - radius) <= thick / 2.0);
+            }
+            if (inside) put_pixel(img, x, y, r, g, b);
+            x++;
+        }
+        y++;
+    }
+}

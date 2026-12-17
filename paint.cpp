@@ -3,7 +3,7 @@
 #include "picture.h"
 #include "helper.h"
 #include <iostream>
-#include "shapes.cpp" 
+
 using namespace std;
 
 Picture img;        // the picture we are editing
@@ -39,6 +39,8 @@ int main() {
 
     cout << "Mouse: paint | S: save | U: undo | Y: redo | G: grey | R: red | T: tint | H/V: mirror | Q: quit\n";
 
+    int prev_x = -1;
+    int prev_y = -1;
     while (display(img, 60)) {
         // ---- KEY CONTROLS ----
         if (is_key_pressed('S')) {
@@ -91,26 +93,23 @@ int main() {
         if (is_mouse_left_pressed()) {
             save_undo();
         }
-        if (is_mouse_left_down()) {                    
-            Position pos = get_mouse_pos();
-            int dy = -2;
-            while (dy <= 2) {
-                int dx = -2;
-                while (dx <= 2) {
-                    int px = pos.x + dx;
-                    int py = pos.y + dy;
-                    if (px >= 0 && px < img.W && py >= 0 && py < img.H) {
-                        img.pic[py][px][0] = 255;
-                        img.pic[py][px][1] = 0;
-                        img.pic[py][px][2] = 255;
-                    }
-                    dx++;
-                }
-                dy++;
-            }
-        }
+        
+        if (is_mouse_left_pressed()) {
+    save_undo();
+    Position pos = get_mouse_pos();
+    prev_x = pos.x;
+    prev_y = pos.y;
+}
+
+        if (is_mouse_left_down()) {
+    Position pos = get_mouse_pos();
+    line(img, prev_x, prev_y, pos.x, pos.y, 255, 0, 255, 5);
+    prev_x = pos.x;
+    prev_y = pos.y;
+}
     }   
 
+    
     return 0;
 }
 
