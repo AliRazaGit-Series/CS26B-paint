@@ -1,4 +1,4 @@
-//-----name : Ali Raza-----------
+//-----Name : Ali Raza-----------
 //-----Roll# : BSCS26110---------
 #include "picture.h"
 

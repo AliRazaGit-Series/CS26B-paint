@@ -38,4 +38,6 @@ void grey(Picture& img);
 void red(Picture& img);
 void tint(Picture& img, int tr, int tg, int tb, int percent);
 void mirror(Picture& img, bool horizontal);
+void put_pixel(Picture& img, int x, int y, int r, int g, int b);
+void line(Picture& img, int x1, int y1, int x2, int y2, int r, int g, int b, int thick);
 #endif // PICTURE_H

@@ -3,6 +3,7 @@
 #include "picture.h"
 #include "helper.h"
 #include <iostream>
+#include "shapes.cpp" 
 using namespace std;
 
 Picture img;        // the picture we are editing
@@ -19,8 +20,8 @@ void save_undo() {
 
 int main() {
     if (!load_bmp(img, "test.bmp")) {
-        img.W = 400;
-        img.H = 300;
+        img.W = 1000;
+        img.H = 750;
         int y = 0;
         while (y < img.H) {
             int x = 0;
@@ -41,7 +42,7 @@ int main() {
     while (display(img, 60)) {
         // ---- KEY CONTROLS ----
         if (is_key_pressed('S')) {
-            if (save_bmp(img, "output.bmp")) cout << "Saved output.bmp\n";
+            if (save_bmp(img, "output.bmp")) cout << "Saved output.bmp Successfullly!\n";
         }
         if (is_key_pressed('U') && has_undo) {
             redo_pic = img;
@@ -50,7 +51,7 @@ int main() {
             has_redo = true;
             cout << "Undo\n";
         }
-        if (is_key_pressed('Y') && has_redo) {
+        if(is_key_pressed('Y') && has_redo){
             backup = img;
             img = redo_pic;
             has_redo = false;
@@ -90,7 +91,7 @@ int main() {
         if (is_mouse_left_pressed()) {
             save_undo();
         }
-        if (is_mouse_left_down()) {
+        if (is_mouse_left_down()) {                    
             Position pos = get_mouse_pos();
             int dy = -2;
             while (dy <= 2) {
@@ -100,15 +101,15 @@ int main() {
                     int py = pos.y + dy;
                     if (px >= 0 && px < img.W && py >= 0 && py < img.H) {
                         img.pic[py][px][0] = 255;
-                        img.pic[py][px][1] = 255;
-                        img.pic[py][px][2] = 0;
+                        img.pic[py][px][1] = 0;
+                        img.pic[py][px][2] = 255;
                     }
                     dx++;
                 }
                 dy++;
             }
         }
-    }   // <- the display loop ends here, after all the controls
+    }   
 
     return 0;
 }
