@@ -135,3 +135,56 @@ void circle(Picture& img, int cx, int cy, int radius, int r, int g, int b, bool 
         y++;
     }
 }
+
+// Tells which side of the line a->b the point p is on
+int edge(int ax, int ay, int bx, int by, int px, int py) {
+    return (bx - ax) * (py - ay) - (by - ay) * (px - ax);
+}
+
+void triangle(Picture& img, int x1, int y1, int x2, int y2, int x3, int y3,
+              int r, int g, int b, bool filled, int thick) {
+    if (filled) {
+        int minX = max(min(min(x1, x2), x3), 0);
+        int maxX = min(max(max(x1, x2), x3), img.W - 1);
+        int minY = max(min(min(y1, y2), y3), 0);
+        int maxY = min(max(max(y1, y2), y3), img.H - 1);
+
+        int y = minY;
+        while (y <= maxY) {
+            int x = minX;
+            while (x <= maxX) {
+                int e1 = edge(x1, y1, x2, y2, x, y);
+                int e2 = edge(x2, y2, x3, y3, x, y);
+                int e3 = edge(x3, y3, x1, y1, x, y);
+                bool hasNeg = (e1 < 0) || (e2 < 0) || (e3 < 0);
+                bool hasPos = (e1 > 0) || (e2 > 0) || (e3 > 0);
+                if (!(hasNeg && hasPos)) put_pixel(img, x, y, r, g, b);
+                x++;
+            }
+            y++;
+        }
+    } else {
+        line(img, x1, y1, x2, y2, r, g, b, thick);
+        line(img, x2, y2, x3, y3, r, g, b, thick);
+        line(img, x3, y3, x1, y1, r, g, b, thick);
+    }
+}
+
+// One function for all shapes, driven by a drag from (x1,y1) to (x2,y2)
+// type: 1 = line, 2 = rectangle, 3 = circle, 4 = triangle
+void shape(Picture& img, int type, int x1, int y1, int x2, int y2,
+           int r, int g, int b, bool filled, int thick) {
+    if (type == 1) {
+        line(img, x1, y1, x2, y2, r, g, b, thick);
+    } else if (type == 2) {
+        rectangle(img, x1, y1, x2, y2, r, g, b, filled, thick);
+    } else if (type == 3) {
+        int dx = x2 - x1;
+        int dy = y2 - y1;
+        int radius = (int)sqrt((double)(dx * dx + dy * dy));
+        circle(img, x1, y1, radius, r, g, b, filled, thick);   // start = centre
+    } else if (type == 4) {
+        int midx = (x1 + x2) / 2;
+        triangle(img, midx, y1, x1, y2, x2, y2, r, g, b, filled, thick);
+    }
+}
