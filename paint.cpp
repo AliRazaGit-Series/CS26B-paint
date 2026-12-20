@@ -31,12 +31,15 @@ const int T_CIRCLE = 5;
 const int T_TRIANGLE = 6;
 const int T_ARC = 7;
 const int T_CROP = 8;
+const int T_TEXT = 9;
 // Buttons that are not tools
-const int ID_FILL = 9;
-const int ID_THINNER = 10;
-const int ID_THICKER = 11;
-const int ID_BORDER = 12;
-const int ID_FRAME = 13;
+const int ID_FILL = 10;
+const int ID_THINNER = 11;
+const int ID_THICKER = 12;
+const int ID_BORDER = 13;
+const int ID_FRAME = 14;
+const int ID_SCALE = 15;
+const int ID_STRETCH = 16;
 const int ID_COLOR = 20;    // colour buttons are ids 20, 21, 22, ...
 
 // ---------- current drawing settings ----------
@@ -49,12 +52,18 @@ int colors[8][3] = {
     {0,0,255}, {255,220,0}, {255,128,0}, {150,0,200}
 };
 
+// ---------- text tool state ----------
+bool typing = false;
+char typed[64];
+int typed_len = 0;
+int text_x = 0, text_y = 0;
+
 struct Button {
     int x, y, w, h;
     const char* label;
     int id;
 };
-Button buttons[30];
+Button buttons[40];
 int btn_count = 0;
 int size_label_x = 0, thick_num_x = 0, color_label_x = 0;
 
@@ -70,6 +79,14 @@ bool fits(int w, int h) {
     if (w > 1000) return false;
     if (h > 1000 - TOOLBAR_H) return false;
     return true;
+}
+
+void add_char(char c) {
+    if (typed_len < 60) {
+        typed[typed_len] = c;
+        typed_len++;
+        typed[typed_len] = '\0';
+    }
 }
 
 void add_button(int x, int y, int w, const char* label, int id) {
@@ -117,21 +134,22 @@ void build_toolbar() {
         i++;
     }
 
-    // row 3: crop tool and one-click edits
+    // row 3: crop, text, and one-click edits
+    const char* row3_labels[6] = { "CROP", "TEXT", "BORDER", "FRAME", "SCALE", "STRETCH" };
+    int row3_ids[6] = { T_CROP, T_TEXT, ID_BORDER, ID_FRAME, ID_SCALE, ID_STRETCH };
     x = 6;
-    int w = text_width("CROP", 2) + 16;
-    add_button(x, ROW3_Y, w, "CROP", T_CROP);
-    x = x + w + 6;
-    w = text_width("BORDER", 2) + 16;
-    add_button(x, ROW3_Y, w, "BORDER", ID_BORDER);
-    x = x + w + 6;
-    w = text_width("FRAME", 2) + 16;
-    add_button(x, ROW3_Y, w, "FRAME", ID_FRAME);
+    i = 0;
+    while (i < 6) {
+        int w = text_width(row3_labels[i], 2) + 16;
+        add_button(x, ROW3_Y, w, row3_labels[i], row3_ids[i]);
+        x = x + w + 6;
+        i++;
+    }
 }
 
 // Is this button currently selected?
 bool is_active(int id) {
-    if (id >= T_BRUSH && id <= T_CROP) return id == tool;
+    if (id >= T_BRUSH && id <= T_TEXT) return id == tool;
     if (id == ID_FILL) return filled;
     if (id >= ID_COLOR) return (id - ID_COLOR) == cur_color;
     return false;
@@ -212,7 +230,9 @@ void handle_toolbar_click(int mx, int my) {
     while (i < btn_count) {
         Button b = buttons[i];
         if (mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h) {
-            if (b.id >= T_BRUSH && b.id <= T_CROP) {
+            typing = false;     // clicking the toolbar finishes any text being typed
+
+            if (b.id >= T_BRUSH && b.id <= T_TEXT) {
                 tool = b.id;
             } else if (b.id == ID_FILL) {
                 filled = !filled;
@@ -233,6 +253,33 @@ void handle_toolbar_click(int mx, int my) {
                 save_undo();
                 frame(img, thick * 3, colors[cur_color][0], colors[cur_color][1], colors[cur_color][2]);
                 cout << "Frame added\n";
+            } else if (b.id == ID_SCALE) {
+                int p = read_number(screen, "SCALE PERCENT:");
+                if (p > 0) {
+                    int nw = img.W * p / 100;
+                    int nh = img.H * p / 100;
+                    if (fits(nw, nh)) {
+                        save_undo();
+                        scale(img, p);
+                        cout << "Scaled to " << img.W << " x " << img.H << "\n";
+                    } else {
+                        cout << "Result too big or too small\n";
+                    }
+                }
+            } else if (b.id == ID_STRETCH) {
+                int w = read_number(screen, "NEW WIDTH:");
+                if (w > 0) {
+                    int h = read_number(screen, "NEW HEIGHT:");
+                    if (h > 0) {
+                        if (fits(w, h)) {
+                            save_undo();
+                            stretch(img, w, h);
+                            cout << "Stretched to " << img.W << " x " << img.H << "\n";
+                        } else {
+                            cout << "Size too big (max width 1000, height 910)\n";
+                        }
+                    }
+                }
             } else if (b.id >= ID_COLOR) {
                 cur_color = b.id - ID_COLOR;
             }
@@ -259,6 +306,7 @@ int main() {
         cout << "No test.bmp found, using white canvas\n";
     }
     backup = img;
+    typed[0] = '\0';
 
     build_toolbar();
     build_screen();   // must exist before the first display()
@@ -270,45 +318,102 @@ int main() {
     bool drawing = false;
 
     while (display(screen, 60)) {
-        // ---- KEY CONTROLS ----
-        if (is_key_pressed('S')) {
-            if (save_bmp(img, "output.bmp")) cout << "Saved output.bmp\n";
-        }
-        if (is_key_pressed('U') && has_undo) {
-            redo_pic = img;
-            img = backup;
-            has_undo = false;
-            has_redo = true;
-            cout << "Undo\n";
-        }
-        if (is_key_pressed('Y') && has_redo) {
-            backup = img;
-            img = redo_pic;
-            has_redo = false;
-            has_undo = true;
-            cout << "Redo\n";
-        }
-        if (is_key_pressed('G')) { save_undo(); grey(img); cout << "Grey\n"; }
-        if (is_key_pressed('R')) { save_undo(); red(img); cout << "Red\n"; }
-        if (is_key_pressed('T')) { save_undo(); tint(img, 255, 120, 0, 30); cout << "Tint\n"; }
-        if (is_key_pressed('H')) { save_undo(); mirror(img, true); cout << "Mirror horizontal\n"; }
-        if (is_key_pressed('V')) { save_undo(); mirror(img, false); cout << "Mirror vertical\n"; }
-        if (is_key_pressed('Q')) close_display();
-
-        // ---- MOUSE ----
+        // ---- mouse position and pen settings ----
         Position pos = get_mouse_pos();   // position in the SCREEN
         int mx = pos.x;                   // x on the canvas
         int my = pos.y - TOOLBAR_H;       // y on the canvas
 
+        int cr = colors[cur_color][0];
+        int cg = colors[cur_color][1];
+        int cb = colors[cur_color][2];
+        int pen = thick;
+        if (tool == T_ERASER) {
+            cr = 255;  cg = 255;  cb = 255;
+            pen = thick * 3;
+        }
+
+        if (typing) {
+            // ---- TYPING TEXT (command keys are switched off so letters can be typed) ----
+            int k = 'A';
+            while (k <= 'Z') {
+                if (is_key_pressed(k)) add_char((char)k);
+                k++;
+            }
+            k = '0';
+            while (k <= '9') {
+                if (is_key_pressed(k)) add_char((char)k);
+                k++;
+            }
+            if (is_key_pressed(32)) add_char(' ');
+            if (is_key_pressed(45)) add_char('-');
+            if (is_key_pressed(46)) add_char('.');
+            if (is_key_pressed(259) && typed_len > 0) {      // Backspace
+                typed_len--;
+                typed[typed_len] = '\0';
+            }
+
+            // show the text on the picture
+            img = base;
+            text(img, text_x, text_y, typed, cr, cg, cb, thick / 2 + 1);
+
+            if (is_key_pressed(257)) {                       // Enter: keep the text
+                typing = false;
+                cout << "Text placed\n";
+            }
+            if (is_key_pressed(256)) {                       // Esc: throw it away
+                img = base;
+                typing = false;
+                cout << "Text cancelled\n";
+            }
+        } else {
+            // ---- KEY CONTROLS ----
+            if (is_key_pressed('S')) {
+                if (save_bmp(img, "output.bmp")) cout << "Saved output.bmp\n";
+            }
+            if (is_key_pressed('U') && has_undo) {
+                redo_pic = img;
+                img = backup;
+                has_undo = false;
+                has_redo = true;
+                cout << "Undo\n";
+            }
+            if (is_key_pressed('Y') && has_redo) {
+                backup = img;
+                img = redo_pic;
+                has_redo = false;
+                has_undo = true;
+                cout << "Redo\n";
+            }
+            if (is_key_pressed('G')) { save_undo(); grey(img); cout << "Grey\n"; }
+            if (is_key_pressed('R')) { save_undo(); red(img); cout << "Red\n"; }
+            if (is_key_pressed('T')) { save_undo(); tint(img, 255, 120, 0, 30); cout << "Tint\n"; }
+            if (is_key_pressed('H')) { save_undo(); mirror(img, true); cout << "Mirror horizontal\n"; }
+            if (is_key_pressed('V')) { save_undo(); mirror(img, false); cout << "Mirror vertical\n"; }
+            if (is_key_pressed('Q')) close_display();
+        }
+
+        // ---- MOUSE ----
         if (is_mouse_left_pressed()) {
             if (pos.y < TOOLBAR_H) {
                 handle_toolbar_click(pos.x, pos.y);
             } else if (mx < img.W && my < img.H) {
-                save_undo();
-                base = img;
-                start_x = mx;  start_y = my;
-                prev_x = mx;   prev_y = my;
-                drawing = true;
+                if (tool == T_TEXT) {
+                    // start a new piece of text at the click
+                    save_undo();
+                    base = img;
+                    text_x = mx;
+                    text_y = my;
+                    typed_len = 0;
+                    typed[0] = '\0';
+                    typing = true;
+                    cout << "Type your text. Enter = done, Esc = cancel\n";
+                } else {
+                    save_undo();
+                    base = img;
+                    start_x = mx;  start_y = my;
+                    prev_x = mx;   prev_y = my;
+                    drawing = true;
+                }
             }
         }
 
@@ -319,23 +424,12 @@ int main() {
             drawing = false;
         }
 
-        // pen colour and size (the eraser is a fat white pen)
-        int cr = colors[cur_color][0];
-        int cg = colors[cur_color][1];
-        int cb = colors[cur_color][2];
-        int pen = thick;
-        if (tool == T_ERASER) {
-            cr = 255;  cg = 255;  cb = 255;
-            pen = thick * 3;
-        }
-
         if (drawing) {
             if (tool == T_BRUSH || tool == T_ERASER) {
                 line(img, prev_x, prev_y, mx, my, cr, cg, cb, pen);
                 prev_x = mx;
                 prev_y = my;
             } else if (tool == T_CROP) {
-                // just show the area that will be kept
                 img = base;
                 rectangle(img, start_x, start_y, mx, my, 255, 0, 0, false, 1);
             } else {

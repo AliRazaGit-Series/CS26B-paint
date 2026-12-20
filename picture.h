@@ -51,4 +51,7 @@ void arc(Picture& img, int cx, int cy, int radius, int start_deg, int end_deg, i
 bool crop(Picture& img, int x1, int y1, int x2, int y2);
 bool border(Picture& img, int size, int r, int g, int b);
 void frame(Picture& img, int size, int r, int g, int b);
+bool stretch(Picture& img, int newW, int newH);
+bool scale(Picture& img, int percent);
+int read_number(Picture& view, const char* prompt);
 #endif // PICTURE_H

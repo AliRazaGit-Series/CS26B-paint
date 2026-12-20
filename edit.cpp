@@ -101,3 +101,40 @@ void frame(Picture& img, int size, int r, int g, int b) {
         y++;
     }
 }
+// Resize the picture to exactly newW x newH. The shape can get distorted.
+// Uses "nearest pixel": each new pixel copies the closest old pixel.
+bool stretch(Picture& img, int newW, int newH) {
+    if (newW < 1 || newH < 1 || newW > 1000 || newH > 1000) return false;
+
+    static Picture temp;
+    temp = img;                // copy of the old picture
+    int oldW = temp.W;
+    int oldH = temp.H;
+    img.W = newW;
+    img.H = newH;
+
+    int y = 0;
+    while (y < newH) {
+        int sy = y * oldH / newH;          // which old row this new row copies
+        int x = 0;
+        while (x < newW) {
+            int sx = x * oldW / newW;      // which old column this new column copies
+            img.pic[y][x][0] = temp.pic[sy][sx][0];
+            img.pic[y][x][1] = temp.pic[sy][sx][1];
+            img.pic[y][x][2] = temp.pic[sy][sx][2];
+            x++;
+        }
+        y++;
+    }
+    return true;
+}
+
+// Resize by a percentage, keeping the shape. 50 = half size, 200 = double.
+bool scale(Picture& img, int percent) {
+    if (percent < 1) return false;
+    int newW = img.W * percent / 100;
+    int newH = img.H * percent / 100;
+    if (newW < 1) newW = 1;
+    if (newH < 1) newH = 1;
+    return stretch(img, newW, newH);
+}
