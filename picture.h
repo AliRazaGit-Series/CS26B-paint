@@ -48,4 +48,7 @@ void shape(Picture& img, int type, int x1, int y1, int x2, int y2, int r, int g,
 void text(Picture& img, int x, int y, const char* str, int r, int g, int b, int scale);
 int text_width(const char* str, int scale);
 void arc(Picture& img, int cx, int cy, int radius, int start_deg, int end_deg, int r, int g, int b, int thick);
+bool crop(Picture& img, int x1, int y1, int x2, int y2);
+bool border(Picture& img, int size, int r, int g, int b);
+void frame(Picture& img, int size, int r, int g, int b);
 #endif // PICTURE_H
