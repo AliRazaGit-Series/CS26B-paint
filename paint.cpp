@@ -259,12 +259,25 @@ int main() {
             has_undo = true;
             cout << "Redo\n";
         }
-        if (is_key_pressed('G')) { save_undo(); grey(img); cout << "Grey\n"; }
-        if (is_key_pressed('R')) { save_undo(); red(img); cout << "Red\n"; }
-        if (is_key_pressed('T')) { save_undo(); tint(img, 255, 120, 0, 30); cout << "Tint\n"; }
-        if (is_key_pressed('H')) { save_undo(); mirror(img, true); cout << "Mirror horizontal\n"; }
-        if (is_key_pressed('V')) { save_undo(); mirror(img, false); cout << "Mirror vertical\n"; }
-        if (is_key_pressed('Q')) close_display();
+        if (is_key_pressed('G')) { 
+            save_undo(); grey(img); 
+            cout << "Grey\n"; }
+        if (is_key_pressed('R')) {
+             save_undo(); red(img); 
+             cout << "Red\n"; }
+        if (is_key_pressed('T')) { 
+            save_undo(); tint(img, 255, 120, 0, 30);
+             cout << "Tint\n"; }
+        if (is_key_pressed('H')) { 
+            save_undo(); mirror(img, true);
+             cout << "Mirror horizontal\n"; }
+        if (is_key_pressed('V')) { 
+            save_undo(); mirror(img, false); 
+            cout << "Mirror vertical\n"; }
+        if (is_key_pressed('Q')){
+         close_display();
+        }
+        
 
         // ---- MOUSE ----
         Position pos = get_mouse_pos();   // position in the SCREEN

@@ -47,4 +47,5 @@ void triangle(Picture& img, int x1, int y1, int x2, int y2, int x3, int y3, int 
 void shape(Picture& img, int type, int x1, int y1, int x2, int y2, int r, int g, int b, bool filled, int thick);
 void text(Picture& img, int x, int y, const char* str, int r, int g, int b, int scale);
 int text_width(const char* str, int scale);
+void arc(Picture& img, int cx, int cy, int radius, int start_deg, int end_deg, int r, int g, int b, int thick);
 #endif // PICTURE_H

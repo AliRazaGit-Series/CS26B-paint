@@ -1,4 +1,5 @@
-// Roll number: BSCS26110
+//-----Name : Ali Raza-----------
+//-----Roll# : BSCS26110---------
 #include "picture.h"
 #include <cmath>
 #include <algorithm>
@@ -183,8 +184,63 @@ void shape(Picture& img, int type, int x1, int y1, int x2, int y2,
         int dy = y2 - y1;
         int radius = (int)sqrt((double)(dx * dx + dy * dy));
         circle(img, x1, y1, radius, r, g, b, filled, thick);   // start = centre
-    } else if (type == 4) {
+        } else if (type == 4) {
         int midx = (x1 + x2) / 2;
         triangle(img, midx, y1, x1, y2, x2, y2, r, g, b, filled, thick);
+    } else if (type == 5) {
+        // start point = centre, distance to the mouse = radius,
+        // the arc sweeps from 0 degrees to the mouse's angle
+        int dx = x2 - x1;
+        int dy = y2 - y1;
+        int radius = (int)sqrt((double)(dx * dx + dy * dy));
+        int end_deg = (int)(atan2((double)(-dy), (double)dx) * 180.0 / 3.14159265);
+        if (end_deg < 0) end_deg = end_deg + 360;
+        arc(img, x1, y1, radius, 0, end_deg, r, g, b, thick);
+    }
+}
+
+// Draws part of a circle outline. Angles are in degrees, measured
+// counter-clockwise from the right: 0 = right, 90 = up, 180 = left.
+void arc(Picture& img, int cx, int cy, int radius, int start_deg, int end_deg,
+         int r, int g, int b, int thick) {
+    // bring both angles into 0..359
+    start_deg = start_deg % 360;
+    if (start_deg < 0) start_deg = start_deg + 360;
+    end_deg = end_deg % 360;
+    if (end_deg < 0) end_deg = end_deg + 360;
+
+    // only look at the square around the circle, clipped to the picture
+    int reach = radius + thick;
+    int top = cy - reach;
+    if (top < 0) top = 0;
+    int bottom = cy + reach;
+    if (bottom >= img.H) bottom = img.H - 1;
+    int left = cx - reach;
+    if (left < 0) left = 0;
+    int right = cx + reach;
+    if (right >= img.W) right = img.W - 1;
+
+    int y = top;
+    while (y <= bottom) {
+        int x = left;
+        while (x <= right) {
+            int dx = x - cx;
+            int dy = y - cy;
+            double d = sqrt((double)(dx * dx + dy * dy));
+            if (fabs(d - radius) <= thick / 2.0) {          // pixel is on the circle line
+                // angle of this pixel; -dy because screen y grows downward
+                double ang = atan2((double)(-dy), (double)dx) * 180.0 / 3.14159265;
+                if (ang < 0) ang = ang + 360.0;
+                bool inside;
+                if (start_deg <= end_deg) {
+                    inside = (ang >= start_deg && ang <= end_deg);
+                } else {
+                    inside = (ang >= start_deg || ang <= end_deg);   // arc passes through 0
+                }
+                if (inside) put_pixel(img, x, y, r, g, b);
+            }
+            x++;
+        }
+        y++;
     }
 }
