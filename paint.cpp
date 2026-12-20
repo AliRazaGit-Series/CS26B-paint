@@ -1,5 +1,4 @@
-// ----------Name : Ali Raza------------
-// ---------Roll# :BSCS26110------------
+// Roll number: BSCS26110
 #include "picture.h"
 #include "helper.h"
 #include <iostream>
@@ -16,11 +15,12 @@ bool has_undo = false;
 bool has_redo = false;
 
 // ---------- toolbar layout ----------
-const int TOOLBAR_H = 60;   // height of the toolbar in pixels
-const int MIN_W = 560;      // the window is at least this wide so the buttons fit
+const int TOOLBAR_H = 90;
+const int MIN_W = 590;      // the window is at least this wide so the buttons fit
 const int BTN_H = 24;
 const int ROW1_Y = 4;
 const int ROW2_Y = 32;
+const int ROW3_Y = 60;
 
 // Tool numbers. The same numbers are used as button ids.
 const int T_BRUSH = 1;
@@ -29,9 +29,14 @@ const int T_LINE = 3;
 const int T_RECT = 4;
 const int T_CIRCLE = 5;
 const int T_TRIANGLE = 6;
-const int ID_FILL = 7;
-const int ID_THINNER = 8;
-const int ID_THICKER = 9;
+const int T_ARC = 7;
+const int T_CROP = 8;
+// Buttons that are not tools
+const int ID_FILL = 9;
+const int ID_THINNER = 10;
+const int ID_THICKER = 11;
+const int ID_BORDER = 12;
+const int ID_FRAME = 13;
 const int ID_COLOR = 20;    // colour buttons are ids 20, 21, 22, ...
 
 // ---------- current drawing settings ----------
@@ -44,7 +49,6 @@ int colors[8][3] = {
     {0,0,255}, {255,220,0}, {255,128,0}, {150,0,200}
 };
 
-// One clickable button
 struct Button {
     int x, y, w, h;
     const char* label;
@@ -60,6 +64,14 @@ void save_undo() {
     has_redo = false;
 }
 
+// Can a picture of this size be shown (toolbar takes TOOLBAR_H of the 1000 rows)?
+bool fits(int w, int h) {
+    if (w < 1 || h < 1) return false;
+    if (w > 1000) return false;
+    if (h > 1000 - TOOLBAR_H) return false;
+    return true;
+}
+
 void add_button(int x, int y, int w, const char* label, int id) {
     buttons[btn_count].x = x;
     buttons[btn_count].y = y;
@@ -72,13 +84,13 @@ void add_button(int x, int y, int w, const char* label, int id) {
 
 // Work out where every button goes (called once at the start)
 void build_toolbar() {
-    const char* tool_labels[6] = { "BRUSH", "ERASER", "LINE", "RECT", "CIRCLE", "TRIANGLE" };
+    const char* tool_labels[7] = { "BRUSH", "ERASER", "LINE", "RECT", "CIRCLE", "TRIANGLE", "ARC" };
 
-    // row 1: the six tools (ids 1..6)
+    // row 1: the seven tools (ids 1..7)
     int x = 6;
     int i = 0;
-    while (i < 6) {
-        int w = text_width(tool_labels[i], 2) + 16;   // text width + padding
+    while (i < 7) {
+        int w = text_width(tool_labels[i], 2) + 16;
         add_button(x, ROW1_Y, w, tool_labels[i], i + 1);
         x = x + w + 6;
         i++;
@@ -88,7 +100,6 @@ void build_toolbar() {
     x = 6;
     add_button(x, ROW2_Y, 62, "FILL", ID_FILL);
     x = x + 62 + 12;
-
     size_label_x = x;
     x = x + text_width("SIZE", 2) + 8;
     add_button(x, ROW2_Y, 28, "-", ID_THINNER);
@@ -97,7 +108,6 @@ void build_toolbar() {
     x = x + 30;
     add_button(x, ROW2_Y, 28, "+", ID_THICKER);
     x = x + 28 + 16;
-
     color_label_x = x;
     x = x + text_width("COLOR", 2) + 8;
     i = 0;
@@ -106,11 +116,22 @@ void build_toolbar() {
         x = x + 24 + 6;
         i++;
     }
+
+    // row 3: crop tool and one-click edits
+    x = 6;
+    int w = text_width("CROP", 2) + 16;
+    add_button(x, ROW3_Y, w, "CROP", T_CROP);
+    x = x + w + 6;
+    w = text_width("BORDER", 2) + 16;
+    add_button(x, ROW3_Y, w, "BORDER", ID_BORDER);
+    x = x + w + 6;
+    w = text_width("FRAME", 2) + 16;
+    add_button(x, ROW3_Y, w, "FRAME", ID_FRAME);
 }
 
 // Is this button currently selected?
 bool is_active(int id) {
-    if (id >= T_BRUSH && id <= T_TRIANGLE) return id == tool;
+    if (id >= T_BRUSH && id <= T_CROP) return id == tool;
     if (id == ID_FILL) return filled;
     if (id >= ID_COLOR) return (id - ID_COLOR) == cur_color;
     return false;
@@ -122,27 +143,24 @@ void draw_toolbar() {
         Button b = buttons[i];
         bool active = is_active(b.id);
 
-        // button colour
         int br, bg, bb;
         if (b.id >= ID_COLOR) {
-            br = colors[b.id - ID_COLOR][0];     // colour swatch
+            br = colors[b.id - ID_COLOR][0];
             bg = colors[b.id - ID_COLOR][1];
             bb = colors[b.id - ID_COLOR][2];
         } else if (active) {
-            br = 120; bg = 190; bb = 255;        // selected: light blue
+            br = 120; bg = 190; bb = 255;
         } else {
-            br = 245; bg = 245; bb = 245;        // normal: light grey
+            br = 245; bg = 245; bb = 245;
         }
         rectangle(screen, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1, br, bg, bb, true, 1);
 
-        // border: thick magenta when selected, thin grey otherwise
         if (active) {
             rectangle(screen, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1, 230, 0, 120, false, 3);
         } else {
             rectangle(screen, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1, 90, 90, 90, false, 1);
         }
 
-        // label, centred in the button
         if (b.label[0] != '\0') {
             int tw = text_width(b.label, 2);
             text(screen, b.x + (b.w - tw) / 2, b.y + (BTN_H - 14) / 2, b.label, 0, 0, 0, 2);
@@ -150,7 +168,6 @@ void draw_toolbar() {
         i++;
     }
 
-    // plain text on row 2
     text(screen, size_label_x, ROW2_Y + 5, "SIZE", 0, 0, 0, 2);
     text(screen, thick_num_x, ROW2_Y + 5, to_string(thick).c_str(), 0, 0, 0, 2);
     text(screen, color_label_x, ROW2_Y + 5, "COLOR", 0, 0, 0, 2);
@@ -161,12 +178,11 @@ void build_screen() {
     screen.W = img.W;
     if (screen.W < MIN_W) screen.W = MIN_W;
     screen.H = img.H + TOOLBAR_H;
-    if (screen.H > 1000) screen.H = 1000;    // Picture holds at most 1000 rows
+    if (screen.H > 1000) screen.H = 1000;
 
     int y = 0;
     while (y < screen.H) {
         if (y < TOOLBAR_H) {
-            // toolbar rows: light grey background
             int x = 0;
             while (x < screen.W) {
                 screen.pic[y][x][0] = 210;
@@ -175,9 +191,9 @@ void build_screen() {
                 x++;
             }
         } else {
-            int iy = y - TOOLBAR_H;                          // row inside img
-            memcpy(screen.pic[y], img.pic[iy], img.W * 3);   // copy a whole row
-            int x = img.W;                                   // dark strip to the right of img
+            int iy = y - TOOLBAR_H;
+            memcpy(screen.pic[y], img.pic[iy], img.W * 3);
+            int x = img.W;
             while (x < screen.W) {
                 screen.pic[y][x][0] = 120;
                 screen.pic[y][x][1] = 120;
@@ -196,7 +212,7 @@ void handle_toolbar_click(int mx, int my) {
     while (i < btn_count) {
         Button b = buttons[i];
         if (mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h) {
-            if (b.id >= T_BRUSH && b.id <= T_TRIANGLE) {
+            if (b.id >= T_BRUSH && b.id <= T_CROP) {
                 tool = b.id;
             } else if (b.id == ID_FILL) {
                 filled = !filled;
@@ -204,6 +220,19 @@ void handle_toolbar_click(int mx, int my) {
                 if (thick > 1) thick--;
             } else if (b.id == ID_THICKER) {
                 if (thick < 30) thick++;
+            } else if (b.id == ID_BORDER) {
+                int size = thick * 3;
+                if (fits(img.W + 2 * size, img.H + 2 * size)) {
+                    save_undo();
+                    border(img, size, colors[cur_color][0], colors[cur_color][1], colors[cur_color][2]);
+                    cout << "Border added\n";
+                } else {
+                    cout << "Border too big - lower SIZE\n";
+                }
+            } else if (b.id == ID_FRAME) {
+                save_undo();
+                frame(img, thick * 3, colors[cur_color][0], colors[cur_color][1], colors[cur_color][2]);
+                cout << "Frame added\n";
             } else if (b.id >= ID_COLOR) {
                 cur_color = b.id - ID_COLOR;
             }
@@ -259,43 +288,36 @@ int main() {
             has_undo = true;
             cout << "Redo\n";
         }
-        if (is_key_pressed('G')) { 
-            save_undo(); grey(img); 
-            cout << "Grey\n"; }
-        if (is_key_pressed('R')) {
-             save_undo(); red(img); 
-             cout << "Red\n"; }
-        if (is_key_pressed('T')) { 
-            save_undo(); tint(img, 255, 120, 0, 30);
-             cout << "Tint\n"; }
-        if (is_key_pressed('H')) { 
-            save_undo(); mirror(img, true);
-             cout << "Mirror horizontal\n"; }
-        if (is_key_pressed('V')) { 
-            save_undo(); mirror(img, false); 
-            cout << "Mirror vertical\n"; }
-        if (is_key_pressed('Q')){
-         close_display();
-        }
-        
+        if (is_key_pressed('G')) { save_undo(); grey(img); cout << "Grey\n"; }
+        if (is_key_pressed('R')) { save_undo(); red(img); cout << "Red\n"; }
+        if (is_key_pressed('T')) { save_undo(); tint(img, 255, 120, 0, 30); cout << "Tint\n"; }
+        if (is_key_pressed('H')) { save_undo(); mirror(img, true); cout << "Mirror horizontal\n"; }
+        if (is_key_pressed('V')) { save_undo(); mirror(img, false); cout << "Mirror vertical\n"; }
+        if (is_key_pressed('Q')) close_display();
 
         // ---- MOUSE ----
         Position pos = get_mouse_pos();   // position in the SCREEN
         int mx = pos.x;                   // x on the canvas
-        int my = pos.y - TOOLBAR_H;       // y on the canvas (toolbar is above it)
+        int my = pos.y - TOOLBAR_H;       // y on the canvas
 
         if (is_mouse_left_pressed()) {
             if (pos.y < TOOLBAR_H) {
-                handle_toolbar_click(pos.x, pos.y);       // clicked a button
+                handle_toolbar_click(pos.x, pos.y);
             } else if (mx < img.W && my < img.H) {
-                save_undo();                              // one undo step per stroke/shape
-                base = img;                               // picture before this drag
+                save_undo();
+                base = img;
                 start_x = mx;  start_y = my;
                 prev_x = mx;   prev_y = my;
                 drawing = true;
             }
         }
-        if (!is_mouse_left_down()) drawing = false;
+
+        // did the button just go up?
+        bool released = false;
+        if (drawing && !is_mouse_left_down()) {
+            released = true;
+            drawing = false;
+        }
 
         // pen colour and size (the eraser is a fat white pen)
         int cr = colors[cur_color][0];
@@ -309,18 +331,30 @@ int main() {
 
         if (drawing) {
             if (tool == T_BRUSH || tool == T_ERASER) {
-                // join the previous mouse position to the current one
                 line(img, prev_x, prev_y, mx, my, cr, cg, cb, pen);
                 prev_x = mx;
                 prev_y = my;
+            } else if (tool == T_CROP) {
+                // just show the area that will be kept
+                img = base;
+                rectangle(img, start_x, start_y, mx, my, 255, 0, 0, false, 1);
             } else {
-                // restore the picture, then draw the preview shape on top
                 img = base;
                 shape(img, tool - 2, start_x, start_y, mx, my, cr, cg, cb, filled, pen);
             }
         }
 
-        build_screen();   // refresh what the window will show next
+        // crop happens when the mouse button is released
+        if (released && tool == T_CROP) {
+            img = base;   // remove the red preview rectangle
+            if (crop(img, start_x, start_y, mx, my)) {
+                cout << "Cropped to " << img.W << " x " << img.H << "\n";
+            } else {
+                cout << "Crop area too small\n";
+            }
+        }
+
+        build_screen();
     }
 
     return 0;
